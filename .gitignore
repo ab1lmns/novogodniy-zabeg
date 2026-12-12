@@ -1,0 +1,9 @@
+node_modules
+dist
+release
+server/bin
+release-files/tunnel.json
+release-files/tunnel*.json
+.DS_Store
+.env*
+Cars_racing_in_winter_landscape_*.mp4

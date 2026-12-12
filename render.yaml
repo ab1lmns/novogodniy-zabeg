@@ -1,0 +1,15 @@
+# Сервер игры на Render (бесплатный тариф). Сайт отдельно на Vercel.
+services:
+  - type: web
+    name: novogodniy-zabeg
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --omit=dev
+    startCommand: node server/index.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: MAX_PLAYERS
+        value: "150"
