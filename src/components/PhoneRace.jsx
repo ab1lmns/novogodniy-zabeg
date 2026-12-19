@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { socket } from '../lib/net.js'
-import { CONFIG } from '../lib/config.js'
 import { carDataUrl, CAR_ASPECT } from '../lib/cars.js'
 
 // Мини-гонка на телефоне: ты и 9 соседей по месту (8 впереди, 1 сзади).
@@ -12,7 +11,7 @@ const TEXT_FONT = '"Nunito", system-ui, sans-serif'
 const roster = new Map()
 socket.on('connect', () => roster.clear()) // после переподключения сервер пришлёт всех заново
 
-export default function PhoneRace({ myId }) {
+export default function PhoneRace({ myId, trackLength }) {
   const canvasRef = useRef(null)
   const dataRef = useRef(null)
   const [info, setInfo] = useState(null)
@@ -29,7 +28,7 @@ export default function PhoneRace({ myId }) {
       }
       dataRef.current = { ...d, t: performance.now() }
       const me = d.w.find((e) => e[0] === myId)
-      setInfo({ place: d.place, total: d.total, left: Math.max(0, Math.ceil(CONFIG.trackLength - (me?.[1] || 0))) })
+      setInfo({ place: d.place, total: d.total, position: me?.[1] ?? 0 })
     }
     socket.on('standings', onStandings)
     return () => socket.off('standings', onStandings)
@@ -58,7 +57,7 @@ export default function PhoneRace({ myId }) {
     const loop = (now) => {
       const dt = Math.min(0.1, (now - last) / 1000)
       last = now
-      draw(ctx, W, H, dataRef.current, rows, myId, now, dt)
+      draw(ctx, W, H, dataRef.current, rows, myId, now, dt, trackLength)
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)
@@ -66,7 +65,7 @@ export default function PhoneRace({ myId }) {
       cancelAnimationFrame(raf)
       window.removeEventListener('resize', resize)
     }
-  }, [myId])
+  }, [myId, trackLength])
 
   return (
     <div className="phone-race">
@@ -77,7 +76,7 @@ export default function PhoneRace({ myId }) {
               <span className="pr-num">{info.place}</span>
               <span className="pr-of">место из {info.total}</span>
             </div>
-            <div className="pr-left">до финиша {info.left} м</div>
+            <div className="pr-left">до финиша {Math.max(0, Math.ceil(trackLength - info.position))} м</div>
           </>
         ) : (
           <div className="pr-of">Поехали!</div>
@@ -88,7 +87,7 @@ export default function PhoneRace({ myId }) {
   )
 }
 
-function draw(ctx, W, H, data, rows, myId, now, dt) {
+function draw(ctx, W, H, data, rows, myId, now, dt, trackLength) {
   ctx.clearRect(0, 0, W, H)
   const bg = ctx.createLinearGradient(0, 0, 0, H)
   bg.addColorStop(0, '#0a1838')
@@ -98,7 +97,7 @@ function draw(ctx, W, H, data, rows, myId, now, dt) {
   ctx.fill()
   if (!data) return
 
-  const L = CONFIG.trackLength
+  const L = trackLength
   const lanes = Math.max(data.w.length, 5)
   const pad = 6
   const laneH = (H - pad * 2) / lanes

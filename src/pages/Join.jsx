@@ -18,6 +18,7 @@ export default function Join() {
   const [error, setError] = useState('')
   const [micReady, setMicReady] = useState(false)
   const [countEnd, setCountEnd] = useState(0)
+  const [trackLength, setTrackLength] = useState(CONFIG.trackLength)
   const [place, setPlace] = useState(null)
   const [total, setTotal] = useState(0)
   const [connected, setConnected] = useState(socket.connected)
@@ -58,6 +59,7 @@ export default function Join() {
       }
       playerRef.current = res.player
       setPlayer(res.player)
+      setTrackLength(res.trackLength ?? CONFIG.trackLength)
       applyStatus(res.status, res.results)
     }
 
@@ -66,7 +68,8 @@ export default function Join() {
       rejoin()
     }
     const onDisconnect = () => setConnected(false)
-    const onCountdown = ({ ms } = {}) => {
+    const onCountdown = ({ ms, trackLength = CONFIG.trackLength } = {}) => {
+      setTrackLength(trackLength)
       setCountEnd(Date.now() + (ms || CONFIG.countdownMs))
       setState('countdown')
     }
@@ -144,6 +147,7 @@ export default function Join() {
     localStorage.setItem(storeKey, res.player.id)
     playerRef.current = res.player
     setPlayer(res.player)
+    setTrackLength(res.trackLength ?? CONFIG.trackLength)
     setState(res.status === 'racing' ? 'racing' : 'ready')
   }
 
@@ -211,7 +215,7 @@ export default function Join() {
 
       {state === 'racing' && micReady && (
         <div className="phone-body racing-body">
-          <PhoneRace myId={player.id} />
+          <PhoneRace myId={player.id} trackLength={trackLength} />
           <h1 className="shout small-shout">КРИЧИ!</h1>
           <Meter mic={micRef.current} big />
         </div>

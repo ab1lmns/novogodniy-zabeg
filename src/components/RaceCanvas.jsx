@@ -10,7 +10,7 @@ const TEXT_FONT = '"Nunito", system-ui, sans-serif'
 const OVERTAKE_M = 3
 const BULBS = ['#ff3b3b', '#ffd400', '#3ddc4a', '#3db8ff', '#ff4fd8']
 
-export default function RaceCanvas({ players, volsRef, startAt, onFinish, onStandings }) {
+export default function RaceCanvas({ players, volsRef, startAt, trackLength = CONFIG.trackLength, onFinish, onStandings }) {
   const canvasRef = useRef(null)
   const onFinishRef = useRef(onFinish)
   onFinishRef.current = onFinish
@@ -28,7 +28,7 @@ export default function RaceCanvas({ players, volsRef, startAt, onFinish, onStan
     })
     const state = players.map((p, i) => ({ p, pos: 0, speed: 0, y: null, alpha: 0, phase: i * 1.7 }))
     const order = [...state]
-    const maxSpeed = CONFIG.trackLength / CONFIG.fastestRaceSec
+    const maxSpeed = CONFIG.maxSpeed
     const scene = { W: 0, H: 0, bg: null, snow: [], sparks: [], fireworks: [] }
     let raf = 0
     let last = performance.now()
@@ -78,9 +78,10 @@ export default function RaceCanvas({ players, volsRef, startAt, onFinish, onStan
         for (let i = 1; i < order.length; i++)
           if (order[i].pos > order[i - 1].pos + OVERTAKE_M) [order[i - 1], order[i]] = [order[i], order[i - 1]]
       const ranked = order
-      if (!finishedAt && ranked[0] && ranked[0].pos >= CONFIG.trackLength) {
+      if (!finishedAt && ranked.some((s) => s.pos >= trackLength)) {
         finishedAt = now
-        finalRanking = [...state].sort((a, b) => b.pos - a.pos).map((s) => s.p.id) // итог — точно по дистанции
+        ranked.sort((a, b) => b.pos - a.pos) // итог — точно по дистанции
+        finalRanking = ranked.map((s) => s.p.id)
       }
 
       // телефонам — порядок мест, чтобы у каждого была своя мини-гонка с соседями
@@ -93,7 +94,7 @@ export default function RaceCanvas({ players, volsRef, startAt, onFinish, onStan
         })
       }
 
-      draw(ctx, scene, ranked, imgs, now, dt, maxSpeed, startAt, finishedAt, players.length)
+      draw(ctx, scene, ranked, imgs, now, dt, maxSpeed, startAt, finishedAt, players.length, trackLength)
 
       if (finishedAt && now - finishedAt > 4000) {
         onFinishRef.current(finalRanking)
@@ -107,7 +108,7 @@ export default function RaceCanvas({ players, volsRef, startAt, onFinish, onStan
       cancelAnimationFrame(raf)
       window.removeEventListener('resize', resize)
     }
-  }, [players, startAt, volsRef])
+  }, [players, startAt, trackLength, volsRef])
 
   return <canvas ref={canvasRef} className="race-canvas" />
 }
@@ -171,7 +172,7 @@ function renderBackground(W, H, dpr) {
   return c
 }
 
-function draw(ctx, scene, ranked, imgs, now, dt, maxSpeed, startAt, finishedAt, total) {
+function draw(ctx, scene, ranked, imgs, now, dt, maxSpeed, startAt, finishedAt, total, trackLength) {
   const { W, H } = scene
   const HEADER = 96
   const visible = ranked.slice(0, CONFIG.maxVisible)
@@ -187,7 +188,7 @@ function draw(ctx, scene, ranked, imgs, now, dt, maxSpeed, startAt, finishedAt, 
   const panelX = 12
   const finishX = W - 150 // сюда доезжает нос машины
   const startX = panelX + panelW + 24 // левый край (зад) машины на старте
-  const L = CONFIG.trackLength
+  const L = trackLength
   const trailStart = startX + carW * 0.15
 
   ctx.drawImage(scene.bg, 0, 0, W, H)

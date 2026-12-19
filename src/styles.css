@@ -172,6 +172,10 @@ button { font: inherit; cursor: pointer; }
 .lobby-right { flex: 1; padding: 30px 32px 100px; overflow: auto; }
 .lobby-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
 .lobby-head h2 { margin: 0; font-family: var(--title); font-size: 34px; font-weight: 400; }
+.lobby-controls { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.track-length { display: grid; gap: 4px; max-width: 140px; font-weight: 700; }
+.track-length .input { padding: 8px 10px; }
+.track-length .input[aria-invalid="true"] { border-color: var(--red); }
 .start-btn { font-size: 26px; padding: 18px 44px; }
 .empty-lobby { display: flex; flex-direction: column; align-items: center; text-align: center; color: var(--muted); font-size: 20px; margin-top: 40px; }
 .empty-lobby .tree { position: static; }

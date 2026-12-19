@@ -9,6 +9,7 @@ import crypto from 'node:crypto'
 import { spawn, spawnSync, exec } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { Server } from 'socket.io'
+import { CONFIG, isTrackLength } from '../src/lib/config.js'
 
 const BASE_DIR = typeof __dirname !== 'undefined' ? __dirname : path.dirname(fileURLToPath(import.meta.url))
 const PORT = Number(process.env.PORT) || 3000
@@ -114,6 +115,7 @@ const publicGame = (g) => ({
   code: g.code,
   status: g.status,
   maxPlayers: g.maxPlayers,
+  trackLength: g.trackLength,
   results: g.results,
   players: [...g.players.values()],
 })
@@ -131,6 +133,7 @@ io.on('connection', (socket) => {
       code: makeCode(),
       status: 'lobby',
       maxPlayers: MAX_PLAYERS,
+      trackLength: CONFIG.trackLength,
       players: new Map(),
       results: null,
       hostId: socket.id,
@@ -162,15 +165,19 @@ io.on('connection', (socket) => {
     return g && g.hostId === socket.id ? g : null
   }
 
-  socket.on('host:start', ({ ms } = {}, cb) => {
+  socket.on('host:start', ({ ms, trackLength } = {}, cb) => {
     const g = hostGame()
     if (!g) return cb?.({ error: 'NOT_HOST' })
+    if (g.status !== 'lobby') return cb?.({ error: 'GAME_STARTED' })
+    const distance = trackLength === undefined ? g.trackLength : trackLength
+    if (!isTrackLength(distance)) return cb?.({ error: 'BAD_TRACK_LENGTH' })
+    g.trackLength = distance
     g.status = 'racing'
     g.results = null
     g.vols = {}
     touch(g)
-    io.to(phonesRoom(g.code)).emit('countdown', { ms })
-    cb?.({ ok: true })
+    io.to(phonesRoom(g.code)).emit('countdown', { ms, trackLength: g.trackLength })
+    cb?.({ ok: true, trackLength: g.trackLength })
   })
 
   socket.on('host:finish', ({ ranking } = {}) => {
@@ -247,7 +254,7 @@ io.on('connection', (socket) => {
     g.sockets.set(player.id, socket.id)
     socket.join(phonesRoom(g.code))
     touch(g)
-    cb?.({ player, status: g.status, results: g.results })
+    cb?.({ player, status: g.status, results: g.results, trackLength: g.trackLength })
   })
 
   // громкость 0..100 — складываем, экран получает пачкой 10 раз в секунду
